@@ -252,7 +252,9 @@ func compressOldFiles() {
 
 			if err := cmd.Run(); err == nil {
 				os.Remove(inputPath)
-				os.Rename(outputPath, inputPath)
+				// Keep the "-hevc" name so the skip check above works, and keep the
+				// original mtime so retention counts from recording time.
+				os.Chtimes(outputPath, info.ModTime(), info.ModTime())
 				log.Printf("Successfully compressed %s", f.Name())
 			} else {
 				log.Printf("Failed to compress %s: %v", f.Name(), err)
