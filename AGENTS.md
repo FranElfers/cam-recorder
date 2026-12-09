@@ -2,11 +2,11 @@
 
 ## General Information
 
-This repository contains the code for a camera recorder. The software uses the Go programming language. It records video from a Tapo C200 camera. It runs on Alpine Linux.
+This repository contains the code for a camera recorder. The software uses the Go programming language. It records video from a Tapo C200 camera. It runs on Linux x86_64.
 
 ## System Architecture
 
-The software runs as a system service. It uses OpenRC to start and stop. It uses FFmpeg to record the video streams.
+The software runs as a system service. It runs as an OpenRC service or a systemd user service. The installer detects which one is present. It uses FFmpeg to record the video streams.
 
 ## Main Components
 

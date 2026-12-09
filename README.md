@@ -1,6 +1,6 @@
 # Cam Recorder
 
-Cam Recorder is a software tool to record video from a Tapo C200 camera. It runs as an OpenRC service on Alpine Linux.
+Cam Recorder is a software tool to record video from a Tapo C200 camera. It runs as an OpenRC service or as a systemd user service on Linux.
 
 ![preview](docs/cam-recorder.jpg)
 
@@ -8,11 +8,23 @@ Cam Recorder is a software tool to record video from a Tapo C200 camera. It runs
 
 You must have these items to operate this software:
 
-- Alpine Linux v3.24 x86_64.
+- Linux x86_64 with OpenRC or systemd.
 - An AMD GPU with VA-API support (for example, AMD Lucienne).
-- The VA-API driver for AMD GPUs (`mesa-va-gallium`).
+- A VA-API driver for your GPU.
 - Go (to compile the software).
 - FFmpeg (to record and to transcode video).
+
+### Install the dependencies
+
+The package names change with the distribution. These commands install Go 1.26 or later, Make, FFmpeg and the AMD VA-API driver:
+
+| Package manager     | Command                                                        |
+| ------------------- | -------------------------------------------------------------- |
+| `apk` (Alpine)      | `sudo apk add go make ffmpeg mesa-va-gallium`                  |
+| `pacman` (Arch)     | `sudo pacman -S go make ffmpeg mesa`                           |
+| `apt` (Debian)      | `sudo apt install golang make ffmpeg mesa-va-drivers`          |
+
+If your distribution has an older Go version, install Go from <https://go.dev/dl/>. To check that hardware acceleration works, run `vainfo` (package `libva-utils`) and look for H.264 and HEVC in the output.
 
 ## Installation
 
@@ -32,14 +44,18 @@ git clone https://github.com/franelfers/cam-recorder
    ```shell
    ./cam-recorder-install.sh
    ```
-   It installs the binary in `~/.local/bin`, the web page and recordings in `~/.local/share/cam-recorder`, and the configuration in `~/.config/cam-recorder`. Then it asks if you want to enable the OpenRC service at boot. Only that step asks for your `sudo` password, because it writes `/etc/init.d/cam-recorder`. The service runs as your user and reads your configuration. Your user must be in the `video` group to use hardware acceleration.
-3. Edit `~/.config/cam-recorder/config.json` (no `sudo` needed), then start or restart the service (`sudo` needed):
+   It installs the binary in `~/.local/bin`, the web page and recordings in `~/.local/share/cam-recorder`, and the configuration in `~/.config/cam-recorder`. Then it detects the init system and asks if you want to enable the service at boot. The service runs as your user and reads your configuration.
+   - **OpenRC**: this step asks for your `sudo` password, because it writes `/etc/init.d/cam-recorder`. Your user must be in the `video` group to use hardware acceleration.
+   - **systemd**: it writes a user unit in `~/.config/systemd/user/cam-recorder.service` and runs `loginctl enable-linger`, so the service starts at boot without logging in. No `sudo` is needed.
+3. Edit `~/.config/cam-recorder/config.json` (no `sudo` needed), then start or restart the service:
    ```shell
-   sudo rc-service cam-recorder start
+   # OpenRC
    sudo rc-service cam-recorder restart
+   # systemd
+   systemctl --user restart cam-recorder
    ```
    Without the service, run `cd ~/.local/share/cam-recorder && ~/.local/bin/cam-recorder` directly.
-4. To remove the installation, run the uninstaller that `make installer` also generates. It asks if you want to stop and disable the service (`sudo` needed). The configuration and recordings are kept:
+4. To remove the installation, run the uninstaller that `make installer` also generates. It asks if you want to stop and disable the service (`sudo` needed only for OpenRC). The configuration and recordings are kept:
    ```shell
    ./cam-recorder-uninstall.sh
    ```
@@ -107,11 +123,17 @@ The software does these tasks automatically every hour:
 
 ## Service logs
 
-- Standard messages: `/var/log/cam-recorder.log`
-- Error messages: `/var/log/cam-recorder.err`
+With OpenRC:
 
-To see live error messages, use this command:
+- Standard messages: `~/.local/state/cam-recorder/cam-recorder.log`
+- Error messages: `~/.local/state/cam-recorder/cam-recorder.err`
 
 ```shell
-tail -f /var/log/cam-recorder.err
+tail -f ~/.local/state/cam-recorder/cam-recorder.err
+```
+
+With systemd:
+
+```shell
+journalctl --user -u cam-recorder -f
 ```
